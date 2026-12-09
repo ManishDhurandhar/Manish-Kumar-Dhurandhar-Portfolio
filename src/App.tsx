@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from "motion/react";
 import { DynamicBackground } from "./components/ui/DynamicBackground";
 import { Navbar } from "./components/layout/Navbar";
 import { Hero } from "./components/sections/Hero";
-import { SpotifyWidget } from "./components/sections/SpotifyWidget";
 import { About } from "./components/sections/About";
 import { Experience } from "./components/sections/Experience";
 import { Projects } from "./components/sections/Projects";
@@ -31,7 +30,6 @@ export default function App() {
       
       <main className="relative z-10">
         <Hero />
-        <SpotifyWidget />
         <About />
         <Experience />
         <Projects />

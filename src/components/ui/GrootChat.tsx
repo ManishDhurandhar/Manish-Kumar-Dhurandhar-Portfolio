@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Bot, X, Send, Sprout, User, Loader2 } from "lucide-react";
+import { Bot, X, Send, User, Loader2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 interface Message {
   role: "user" | "model";
   parts: [{ text: string }];
+  isError?: boolean;
 }
 
 export function GrootChat() {
@@ -45,9 +46,14 @@ export function GrootChat() {
   }, [isOpen, hasWelcomed]);
 
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    const trimmed = input.trim();
+    if (!trimmed || isLoading) return;
 
-    const userMessage: Message = { role: "user", parts: [{ text: input }] };
+    const historyForRequest = messages
+      .filter((m) => !m.isError)
+      .map(({ role, parts }) => ({ role, parts }));
+
+    const userMessage: Message = { role: "user", parts: [{ text: trimmed }] };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
@@ -57,8 +63,8 @@ export function GrootChat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: input,
-          history: messages,
+          message: trimmed,
+          history: historyForRequest,
         }),
       });
 
@@ -66,12 +72,12 @@ export function GrootChat() {
       if (!response.ok) {
         let errorMsg = `Server error (${response.status})`;
         if (contentType && contentType.includes("application/json")) {
-           const errData = await response.json();
-           errorMsg = errData.error || errorMsg;
+          const errData = await response.json();
+          errorMsg = errData.error || errorMsg;
         } else {
-           const text = await response.text();
-           console.error("Non-JSON error response:", text);
-           if (text.includes("A server error")) errorMsg = "Vercel Server Error (check logs)";
+          const text = await response.text();
+          console.error("Non-JSON error response:", text);
+          if (text.includes("A server error")) errorMsg = "Server error (check logs)";
         }
         throw new Error(errorMsg);
       }
@@ -88,10 +94,10 @@ export function GrootChat() {
       }
     } catch (err: any) {
       console.error("Chat Error:", err);
-      const errorMessage = err.message || "Sorry, I'm having trouble connecting right now.";
+      const errorMessage = err?.message || "Sorry, I'm having trouble connecting right now.";
       setMessages((prev) => [
-        ...prev, 
-        { role: "model", parts: [{ text: `Error: ${errorMessage}. Please check your environment variables.` }] }
+        ...prev,
+        { role: "model", parts: [{ text: errorMessage }], isError: true }
       ]);
     } finally {
       setIsLoading(false);
@@ -103,10 +109,11 @@ export function GrootChat() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            className="mb-4 w-[300px] sm:w-[340px] h-[75vh] max-h-[500px] bg-background/95 backdrop-blur-2xl rounded-[2rem] border border-foreground/10 shadow-2xl flex flex-col overflow-hidden"
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="mb-4 w-[300px] sm:w-[340px] h-[75vh] max-h-[500px] glass-floating rounded-[2rem] flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="p-5 border-b border-foreground/10 bg-foreground/5 flex items-center justify-between shrink-0">
@@ -178,7 +185,7 @@ export function GrootChat() {
             </div>
 
             {/* Input Bar - Sticky in flex container */}
-            <div className="p-4 bg-background border-t border-foreground/10 sticky bottom-0">
+            <div className="p-4 bg-foreground/[0.03] border-t border-foreground/10 sticky bottom-0">
               <form 
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -191,13 +198,13 @@ export function GrootChat() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask Groot anything..."
-                  className="w-full bg-foreground/5 border border-foreground/10 rounded-2xl pl-10 pr-12 py-2.5 shadow-inner outline-none focus:border-accent/50 transition-colors text-xs text-foreground placeholder:text-foreground/40"
+                  className="w-full glass-inner rounded-2xl pl-10 pr-12 py-2.5 outline-none focus:border-accent/50 transition-colors duration-150 text-xs text-foreground placeholder:text-foreground/40"
                 />
                 <Bot size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted" />
                 <button 
                   type="submit"
                   disabled={!input.trim() || isLoading}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-accent text-white rounded-xl hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-accent text-white rounded-xl hover:scale-105 active:scale-95 transition-transform duration-150 disabled:opacity-50 disabled:hover:scale-100"
                   id="send-message"
                 >
                   <Send size={14} />
@@ -214,7 +221,7 @@ export function GrootChat() {
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-500",
+          "w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-[transform,background-color,color] duration-200 ease-out",
           isOpen ? "bg-foreground text-background rotate-90" : "bg-accent text-white hover:shadow-accent/40"
         )}
         id="chat-toggle"

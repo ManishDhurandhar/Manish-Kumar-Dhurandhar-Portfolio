@@ -47,19 +47,19 @@ export function Hero() {
           </h2>
           
           <p className="text-base sm:text-lg text-brand-muted max-w-lg mb-10 leading-relaxed font-medium">
-            20 y/o building frontend, backend, Full-stack web and AI-powered solutions. I turn concepts into clean, efficient and user-friendly digital experiences with a keen eye for design.
+            21 y/o building frontend, backend, Full-stack web and AI-powered solutions. I turn concepts into clean, efficient and user-friendly digital experiences with a keen eye for design.
           </p>
 
           <div className="flex flex-wrap gap-4">
             <button
               onClick={() => scrollTo("#projects")}
-              className="px-8 sm:px-10 py-3 sm:py-4 bg-foreground text-background font-black rounded-full flex items-center gap-2 hover:scale-105 transition-transform text-xs sm:text-sm"
+              className="px-8 sm:px-10 py-3 sm:py-4 bg-foreground text-background font-black rounded-full flex items-center gap-2 hover:scale-[1.03] active:scale-[0.98] transition-transform duration-150 text-xs sm:text-sm"
             >
               View My Work <ArrowRight size={18} />
             </button>
             <button
               onClick={() => scrollTo("#contact")}
-              className="px-8 sm:px-10 py-3 sm:py-4 glass font-black rounded-full flex items-center gap-2 hover:bg-foreground/10 transition-colors text-xs sm:text-sm text-foreground"
+              className="px-8 sm:px-10 py-3 sm:py-4 glass font-black rounded-full flex items-center gap-2 hover:bg-foreground/10 active:scale-[0.98] transition-[transform,background-color] duration-150 text-xs sm:text-sm text-foreground"
             >
               Contact Me
             </button>
@@ -67,14 +67,19 @@ export function Hero() {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, ease: "easeOut" }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="flex justify-center lg:justify-end mt-12 lg:mt-0"
         >
           <div className="relative group">
-            <div className="absolute -inset-4 bg-gradient-to-tr from-accent/20 to-transparent blur-2xl rounded-full opacity-50 transition-opacity" />
-            <div className="w-64 h-64 sm:w-80 sm:h-80 md:w-[400px] md:h-[400px] lg:w-[480px] lg:h-[480px] rounded-[3.5rem] overflow-hidden glass p-4 transition-transform duration-500">
+            <div
+              className="absolute -inset-6 rounded-full opacity-60 pointer-events-none"
+              style={{
+                background: "radial-gradient(circle, rgba(249, 115, 22, 0.16) 0%, transparent 68%)",
+              }}
+            />
+            <div className="w-64 h-64 sm:w-80 sm:h-80 md:w-[400px] md:h-[400px] lg:w-[480px] lg:h-[480px] rounded-[3.5rem] overflow-hidden glass p-4 transition-transform duration-200">
               <img 
                 src="/input_file_1.png" 
                 alt="Manish Avatar" 

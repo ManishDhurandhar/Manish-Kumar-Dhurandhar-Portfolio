@@ -22,13 +22,13 @@ export function Projects() {
           <div className="p-8">
             <div className="flex justify-between items-start mb-4">
               <h3 className="text-2xl font-black tracking-tight">Personal Portfolio</h3>
-              <span className="text-[10px] font-bold px-2 py-1 glass rounded-full uppercase tracking-widest text-brand-muted">React + Vite</span>
+              <span className="text-[10px] font-bold px-2.5 py-1 glass-inner rounded-full uppercase tracking-widest text-brand-muted">React + Vite</span>
             </div>
             <p className="text-brand-muted text-sm leading-relaxed mb-6 font-medium">
-              A high-performance portfolio architected with React 18 and Vite. Features hardware-accelerated animations via Motion, a sassy dual-AI core integrated with OpenAI and Gemini, and low-latency auditory data streaming through Spotify's SDK.
+              A high-performance portfolio architected with React 18 and Vite. Features iPhone-inspired Liquid Glass styling, hardware-accelerated animations via Motion, a sassy dual-AI core integrated with OpenAI and Gemini, and a playable Batter POV cricket mini-game.
             </p>
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 glass rounded-full">
+              <div className="flex items-center gap-2 px-3 py-1.5 glass-inner rounded-full">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" />
                 <span className="text-[10px] font-black uppercase tracking-widest">Live Site</span>
               </div>

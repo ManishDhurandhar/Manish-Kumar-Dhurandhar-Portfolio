@@ -5,6 +5,8 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
   --color-brand: hsl(var(--foreground));
   --color-brand-muted: hsl(var(--foreground) / 0.5);
   --color-accent: #f97316; /* orange-500 */
@@ -14,15 +16,15 @@
 
 @layer base {
   :root {
-    --background: 0 0% 2%; /* #050505 approx */
+    --background: 225 15% 4%;
     --foreground: 0 0% 98%;
     --primary: 0 0% 98%;
     --primary-foreground: 240 5.9% 10%;
   }
 
   .light {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 2%;
+    --background: 220 25% 96%;
+    --foreground: 222 47% 7%;
     --primary: 240 5.9% 10%;
     --primary-foreground: 0 0% 98%;
   }
@@ -36,6 +38,7 @@
     color: hsl(var(--foreground));
     font-feature-settings: "rlig" 1, "calt" 1;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   section {
@@ -44,21 +47,185 @@
 }
 
 @keyframes float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-20px); }
-  100% { transform: translateY(0px); }
+  0% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -14px, 0); }
+  100% { transform: translate3d(0, 0px, 0); }
 }
 
-.glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
+@layer components {
+  /* iOS-inspired Liquid Glass: luminous optical refraction + directional meniscus specular rim */
+  .glass {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0.025) 45%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+    backdrop-filter: blur(14px) saturate(210%) brightness(1.06);
+    -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 2px 0 rgba(0, 0, 0, 0.35),
+      0 14px 36px -14px rgba(0, 0, 0, 0.65);
+    transform: translateZ(0);
+  }
 
-.light .glass {
-  background: rgba(0, 0, 0, 0.03);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0.14) 28%,
+      rgba(255, 255, 255, 0.03) 56%,
+      rgba(255, 255, 255, 0.24) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .light .glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(255, 255, 255, 0.36) 48%,
+      rgba(255, 255, 255, 0.56) 100%
+    );
+    backdrop-filter: blur(14px) saturate(210%) brightness(1.03);
+    -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.03);
+    box-shadow:
+      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.96),
+      inset 0 -1px 2px 0 rgba(15, 23, 42, 0.07),
+      0 12px 32px -12px rgba(15, 23, 42, 0.14);
+  }
+
+  .light .glass::before {
+    background: linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(255, 255, 255, 0.50) 32%,
+      rgba(15, 23, 42, 0.05) 60%,
+      rgba(255, 255, 255, 0.85) 100%
+    );
+  }
+
+  /* Floating iOS Liquid Glass controls (Navbar, Chat Drawer) */
+  .glass-floating {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(30, 32, 38, 0.62) 0%,
+      rgba(16, 17, 22, 0.52) 55%,
+      rgba(24, 26, 32, 0.60) 100%
+    );
+    backdrop-filter: blur(16px) saturate(210%) brightness(1.06);
+    -webkit-backdrop-filter: blur(16px) saturate(210%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.32),
+      inset 0 -1px 2px 0 rgba(0, 0, 0, 0.35),
+      0 18px 44px -12px rgba(0, 0, 0, 0.65);
+    transform: translateZ(0);
+  }
+
+  .glass-floating::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(255, 255, 255, 0.16) 30%,
+      rgba(255, 255, 255, 0.04) 58%,
+      rgba(255, 255, 255, 0.28) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .light .glass-floating {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(248, 250, 252, 0.60) 55%,
+      rgba(255, 255, 255, 0.72) 100%
+    );
+    backdrop-filter: blur(16px) saturate(210%) brightness(1.02);
+    -webkit-backdrop-filter: blur(16px) saturate(210%) brightness(1.02);
+    box-shadow:
+      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 2px 0 rgba(15, 23, 42, 0.07),
+      0 16px 38px -10px rgba(15, 23, 42, 0.16);
+  }
+
+  .light .glass-floating::before {
+    background: linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(255, 255, 255, 0.55) 32%,
+      rgba(15, 23, 42, 0.06) 62%,
+      rgba(255, 255, 255, 0.9) 100%
+    );
+  }
+
+  /* Nested glass surfaces inside cards (zero redundant backdrop-filter pass for 60/120fps scroll) */
+  .glass-inner {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0.03) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+      0 2px 10px -3px rgba(0, 0, 0, 0.28);
+  }
+
+  .light .glass-inner {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.45) 100%
+    );
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+      0 2px 10px -3px rgba(15, 23, 42, 0.07);
+  }
+
+  /* Raised iOS Liquid Glass segmented pill (active nav indicator) */
+  .glass-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.07) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
+      0 4px 12px -4px rgba(0, 0, 0, 0.35);
+  }
+
+  .light .glass-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.72) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 1),
+      0 4px 12px -4px rgba(15, 23, 42, 0.12);
+  }
 }
 
 .text-gradient {
@@ -71,4 +238,12 @@
   background: linear-gradient(to right, #000, #444);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

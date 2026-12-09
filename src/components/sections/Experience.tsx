@@ -1,15 +1,8 @@
 import { motion } from "motion/react";
 import { GlassCard } from "../ui/GlassCard";
-import { Calendar, Users, Trophy, BadgeCheck } from "lucide-react";
+import { Calendar, Trophy, BadgeCheck } from "lucide-react";
 
 const events = [
-  {
-    title: "Core Team Member",
-    organization: "GDG On Campus | SSTC",
-    desc: "Organized tech events and promoted Google technologies within the campus community.",
-    icon: <Users size={20} />,
-    date: "2024 - 2026"
-  },
   {
     title: "Technical Team Core Member",
     organization: "ACETRIX Club",

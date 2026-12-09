@@ -43,13 +43,13 @@ export function About() {
           </div>
           <h2 className="text-3xl font-extrabold tracking-tighter mb-6">About Me</h2>
           <p className="text-base text-brand-muted leading-relaxed mb-6 font-medium">
-            I am a 2nd-year B.Tech Computer Science student at SSTC Bhilai. I have a keen interest in AI/ML systems alongside fundamental skills in web development using the MERN stack.
+            I am a 3rd-year B.Tech Computer Science student at SSTC Bhilai. I have a keen interest in AI/ML systems alongside fundamental skills in web development using the MERN stack.
             <br /><br />
             Beyond the keyboard, I explore philosophy, geopolitics, and photography, balancing my analytical side with cricket, movies, and music.
           </p>
           <div className="flex gap-4 items-center p-4 rounded-2xl bg-foreground/5 border border-foreground/10">
             <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center font-black text-accent text-lg">
-              2nd
+              3rd
             </div>
             <div>
               <p className="text-sm font-bold">Year Student</p>
@@ -67,7 +67,7 @@ export function About() {
               {skills.map((skill, i) => (
                 <div 
                    key={skill.name}
-                  className="px-4 py-2 rounded-xl glass text-sm font-bold flex items-center gap-2 hover:bg-foreground/10 transition-colors cursor-default"
+                  className="px-4 py-2 rounded-xl glass-inner text-sm font-bold flex items-center gap-2 hover:bg-foreground/10 transition-colors duration-150 cursor-default"
                 >
                   <span className="opacity-50 text-[10px] font-mono">{skill.icon}</span>
                   {skill.name}

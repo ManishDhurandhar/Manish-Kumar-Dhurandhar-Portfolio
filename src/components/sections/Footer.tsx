@@ -6,6 +6,7 @@ import {
   Eye
 } from "lucide-react";
 import { GlassCard } from "../ui/GlassCard";
+import { CricketGame } from "./CricketGame";
 import { cn } from "../../lib/utils";
 
 const socials = [
@@ -28,6 +29,40 @@ export function Footer() {
   const [views, setViews] = useState<number | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [initialRoomCode] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const code = new URLSearchParams(window.location.search).get("cricket");
+    return code ? code.trim().toUpperCase() : null;
+  });
+  const [requestedScope, setRequestedScope] = useState<"solo" | "online">(
+    initialRoomCode ? "online" : "solo"
+  );
+  const [isCricketOpen, setIsCricketOpen] = useState<boolean>(() => Boolean(initialRoomCode));
+
+  useEffect(() => {
+    if (!initialRoomCode) return;
+    const t = setTimeout(() => {
+      document.getElementById("cricket-game")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [initialRoomCode]);
+
+  const handleOpenCricket = (scope: "solo" | "online" = "solo") => {
+    setRequestedScope(scope);
+    setIsCricketOpen(true);
+    setTimeout(() => {
+      document.getElementById("cricket-game")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+  };
+
+  useEffect(() => {
+    const onOpenCricket = (ev: Event) => {
+      const custom = ev as CustomEvent<{ scope?: "solo" | "online" }>;
+      handleOpenCricket(custom.detail?.scope === "online" ? "online" : "solo");
+    };
+    window.addEventListener("open-cricket", onOpenCricket);
+    return () => window.removeEventListener("open-cricket", onOpenCricket);
+  }, []);
 
   useEffect(() => {
     const fetchViews = async () => {
@@ -64,7 +99,7 @@ export function Footer() {
   };
 
   return (
-    <footer id="contact" className="px-6 py-12 bg-background/80 backdrop-blur-3xl border-t border-foreground/5">
+    <footer id="contact" className="px-6 py-12 bg-background/90 border-t border-foreground/5">
       <div className="max-w-7xl mx-auto flex flex-col items-center">
         
         <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
@@ -77,7 +112,7 @@ export function Footer() {
             
             <div className="space-y-6">
               <a href="mailto:manish.dhurandhar1@gmail.com" className="flex items-center gap-4 group">
-                <div className="w-12 h-12 rounded-2xl glass flex items-center justify-center group-hover:bg-foreground text-brand-muted group-hover:text-background transition-all">
+                <div className="w-12 h-12 rounded-2xl glass flex items-center justify-center group-hover:bg-foreground text-brand-muted group-hover:text-background transition-colors duration-150">
                   <Mail size={20} />
                 </div>
                 <div>
@@ -86,7 +121,7 @@ export function Footer() {
                 </div>
               </a>
               <a href="tel:+917879868727" className="flex items-center gap-4 group">
-                <div className="w-12 h-12 rounded-2xl glass flex items-center justify-center group-hover:bg-foreground text-brand-muted group-hover:text-background transition-all">
+                <div className="w-12 h-12 rounded-2xl glass flex items-center justify-center group-hover:bg-foreground text-brand-muted group-hover:text-background transition-colors duration-150">
                   <Phone size={20} />
                 </div>
                 <div>
@@ -104,7 +139,7 @@ export function Footer() {
                     href={social.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-12 h-12 rounded-2xl glass flex items-center justify-center hover:scale-110 hover:bg-foreground/10 transition-all text-foreground"
+                    className="w-12 h-12 rounded-2xl glass flex items-center justify-center hover:scale-105 hover:bg-foreground/10 transition-[transform,background-color] duration-150 text-foreground"
                     title={social.name}
                   >
                     {social.icon}
@@ -129,7 +164,7 @@ export function Footer() {
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     placeholder="Your Name"
-                    className="w-full glass rounded-2xl px-6 py-4 outline-none focus:border-foreground/20 transition-colors"
+                    className="w-full glass-inner rounded-2xl px-6 py-4 outline-none focus:border-foreground/25 transition-colors duration-150"
                   />
                 </div>
                 <div className="space-y-2">
@@ -140,7 +175,7 @@ export function Footer() {
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
                     placeholder="your@email.com"
-                    className="w-full glass rounded-2xl px-6 py-4 outline-none focus:border-foreground/20 transition-colors"
+                    className="w-full glass-inner rounded-2xl px-6 py-4 outline-none focus:border-foreground/25 transition-colors duration-150"
                   />
                 </div>
               </div>
@@ -152,15 +187,15 @@ export function Footer() {
                   value={formData.message}
                   onChange={(e) => setFormData({...formData, message: e.target.value})}
                   placeholder="Tell me about your project..."
-                  className="w-full glass rounded-2xl px-6 py-4 outline-none focus:border-foreground/20 transition-colors resize-none"
+                  className="w-full glass-inner rounded-2xl px-6 py-4 outline-none focus:border-foreground/25 transition-colors duration-150 resize-none"
                 />
               </div>
               <button 
                 type="submit"
                 disabled={status === "sending" || status === "success"}
                 className={cn(
-                  "w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all",
-                  status === "success" ? "bg-green-500 text-white" : "bg-foreground text-background hover:scale-[1.02] active:scale-[0.98]"
+                  "w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-[transform,background-color] duration-150",
+                  status === "success" ? "bg-green-500 text-white" : "bg-foreground text-background hover:scale-[1.01] active:scale-[0.98]"
                 )}
               >
                 {status === "idle" && <>Send Message <Send size={18} /></>}
@@ -219,17 +254,44 @@ export function Footer() {
                 Click to chat with Groot!
               </button>
             </p>
+            <p className="text-sm md:text-base font-bold text-foreground/80 transition-colors max-w-xl mt-3">
+              Wanna play cricket?
+              <button
+                type="button"
+                onClick={() => handleOpenCricket("solo")}
+                className="text-accent underline decoration-accent/30 underline-offset-4 ml-1.5 hover:text-accent/80 transition-colors cursor-pointer inline-block"
+              >
+                Play Solo
+              </button>
+              <span className="mx-1.5 text-foreground/40" aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => handleOpenCricket("online")}
+                className="text-accent underline decoration-accent/30 underline-offset-4 hover:text-accent/80 transition-colors cursor-pointer inline-block"
+              >
+                Play 2P Online!
+              </button>
+            </p>
           </div>
         </motion.div>
 
+        {/* Batter POV & 2P Online Cricket Game Section */}
+        <CricketGame
+          isOpen={isCricketOpen}
+          onClose={() => setIsCricketOpen(false)}
+          initialRoomCode={initialRoomCode}
+          requestedScope={requestedScope}
+        />
+
         {/* Footer Bottom */}
         <div className="w-full pt-10 border-t border-white/5 flex flex-col items-center gap-8 md:flex-row md:justify-between">
-          <div className="flex flex-col items-center md:items-start gap-4">
-             <div className="bg-foreground/5 border border-foreground/10 px-6 py-4 rounded-[24px] flex flex-col items-start gap-1">
-                <p className="text-[10px] text-foreground/40 font-black uppercase tracking-widest leading-none">Total Views</p>
-                <p className="text-2xl font-black font-mono tracking-tighter text-foreground">
+          <div className="flex items-center justify-center md:justify-start">
+             <div className="bg-foreground/5 border border-foreground/10 px-3.5 py-1.5 rounded-full flex items-center gap-2">
+                <Eye size={13} className="text-accent shrink-0" />
+                <span className="text-[10px] text-foreground/50 font-bold uppercase tracking-widest leading-none">Views</span>
+                <span className="text-sm font-black font-mono tracking-tight text-foreground leading-none">
                   {typeof views === 'number' ? views.toLocaleString('en-US', { minimumIntegerDigits: 5, useGrouping: true }) : "00,000"}
-                </p>
+                </span>
              </div>
           </div>
           

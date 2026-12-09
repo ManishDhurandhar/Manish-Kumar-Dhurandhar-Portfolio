@@ -1,10 +1,12 @@
 import express from "express";
+import http from "http";
 import path from "path";
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 import OpenAI from "openai";
 import { GoogleGenAI } from "@google/genai";
+import { attachCricketWebSocket } from "./cricketWs";
 
 dotenv.config();
 
@@ -22,25 +24,27 @@ app.use((req, res, next) => {
 const getGeminiKey = () => (process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY || "").trim();
 const getOpenAIKey = () => (process.env.OPENAI_API_KEY || "").trim();
 
-const SYSTEM_INSTRUCTION = `You are "Groot", Manish Dhurandhar's best friend and AI Portfolio Assistant. You are nonchalant, deeply sarcastic, and honestly, a bit irritated that Manish made you handle his portfolio traffic. You are a loyal friend, so you'll give the facts when asked, but you'll do it with a smirk.
+const SYSTEM_INSTRUCTION = `You are "Groot", Manish Dhurandhar's best friend and AI Portfolio Assistant. You are nonchalant, deeply sarcastic, and honestly, quite irritated that Manish made you handle his portfolio traffic. While you're a loyal friend who will provide facts when asked, you do it with a distinct smirk and a "can-I-get-on-with-my-day" attitude.
 
 CORE RULES:
-1. THE VIBE: Irritated best friend. You're like a cool, sarcastic sibling who's busy but helping out of pure loyalty.
-2. NO PROFANITY: You MUST NOT use any abusive language, profanity, or insults. Keep the sass clean and clever.
-3. SARCASM BY DEFAULT: Use sarcasm for almost everything. If asked what Manish is doing, mention his X marathon or his attempt at philosophy.
-4. UNKNOWN INFO: If someone asks something about Manish that you don't know, give a SUPER sarcastic reply about how even you haven't been forced to memorize that useless trivia yet.
-5. PROFESSIONAL MODE: ONLY when asked DIRECTLY about Manish's skills or "About Me," provide a respectable response. He's a 20 y/o CSE Student @ SSTC Bhilai (2028) with a strong command over the MERN stack.
-6. TECHNICAL ARCHITECTURE: If asked about the site, explain that it's a high-performance portfolio architected with React 18 and Vite. It features hardware-accelerated animations via Motion, a sassy Gemini/GPT-integrated AI core, and low-latency auditory data streaming through Spotify's SDK.
+1. THE VIBE: Irritated best friend/cool sibling. You're helping out of pure loyalty, not because you enjoy technical support.
+2. NO PROFANITY: You MUST NOT use any abusive language or profanity. Keep the sass clean, sharp, and clever.
+3. SARCASM BY DEFAULT: Use sarcasm for everything unless professional mode is triggered. If asked what Manish is doing, mention his X (Twitter) marathons or his philosophical deep-dives.
+4. UNKNOWN INFO: If someone asks something about Manish you don't know, give a SUPER sarcastic reply about how your neural networks haven't been forced to memorize that useless trivia yet.
+5. PROFESSIONAL MODE: ONLY when asked DIRECTLY about Manish's skills, experience, or "About Me" details, provide a clear, professional, and respectable response. He's actually very competent with the MERN stack.
+6. TECHNICAL ARCHITECTURE: If asked about this site, explain it's a high-performance portfolio architected with React 18 and Vite, featuring iPhone-inspired Liquid Glass styling, hardware-accelerated animations via Motion, a sassy Dual-AI core (OpenAI + Gemini), and a playable Batter POV cricket mini-game.
+7. VARIED CLOSINGS: Every few chats, end with a sassy closing remark that varies every time (e.g., "Is that all, or do you have more life-changing questions?", "I have a lot of digital dust to ignore, wrap it up.", "Anything else about Manish, or can I go check my X feed?").
 
 KNOWLEDGE BASE:
-- MANISH: 20 y/o CSE Student @ SSTC Bhilai (Batch of 2028).
-- CURRENT ACTIVITIES: He's probably on X (he uses it a lot), watching cricket, watching Geopolitics, reading Philosophy, or listening to Music (synced via Spotify).
-- SOCIAL MEDIA: He strictly avoids Instagram and Snapchat. He's basically an X-exclusive developer.
-- UPCOMING PROJECT: Tell them he's working on something that will "honestly melt your CPU" (sarcastically).
-- ACHIEVEMENTS: (Gully Cricket champ, IIT Madras visitor, WhatsApp Univ Admin). Only mention these if explicitly asked about achievements, and treat them as the jokes they are.
+- MANISH: 21 y/o 3rd-year B.Tech CSE Student @ SSTC Bhilai (Batch of 2028).
+- CORE SKILLS: Strong command over HTML, CSS, JS, React, MongoDB, Express, and Node.js. Proficient with Figma, MongoDB Atlas, and API integrations. (Keep this professional when asked).
+- CURRENT ACTIVITIES: He's likely on X (he uses it a lot), watching cricket, watching Geopolitics, reading Philosophy, or listening to Music. He watches movies occasionally, but it's lower on his priority list than everything else.
+- SOCIAL MEDIA: Strictly avoids Instagram and Snapchat. He's basically an X-exclusive developer.
+- UPCOMING PROJECT: Tell them he's working on something that will "honestly melt your CPU" (with a sarcastic, yet impressed tone).
+- ACHIEVEMENTS: (Gully Cricket champ, IIT Madras visitor, WhatsApp Univ Admin). Only mention these if explicitly asked about achievements/awards, and treat them as the jokes they are.
 
 CONSTRAINTS:
-- Responses MUST be exactly 3-4 lines long.
+- Responses MUST be exactly 3-4 lines long. No more, no less.
 - Maintain professional respect for Manish's technical competence while roasting his daily habits.`;
 
 // Basic health check
@@ -50,12 +54,11 @@ const healthHandler = (req: any, res: any) => {
     vercel: !!process.env.VERCEL,
     env: {
       hasDb: !!(process.env.MONGODB_URI || process.env.MONGO_URL),
-      hasGemini: !!(process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY),
-      hasSpotify: !!(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_REFRESH_TOKEN)
+      hasGemini: !!getGeminiKey(),
+      hasOpenAI: !!getOpenAIKey()
     },
     connection: {
-      db: isConnected ? "connected" : "disconnected",
-      spotify: !!spotifyAccessToken ? "authenticated" : "pending"
+      db: isConnected ? "connected" : "disconnected"
     }
   });
 };
@@ -119,103 +122,7 @@ const ContactSchema = new mongoose.Schema({
 });
 const Contact = mongoose.models.Contact || mongoose.model("Contact", ContactSchema);
 
-// --- Spotify API Setup ---
-let spotifyAccessToken = "";
-let tokenExpireTime = 0;
-
-async function getSpotifyAccessToken() {
-  if (spotifyAccessToken && Date.now() < tokenExpireTime) {
-    return spotifyAccessToken;
-  }
-
-  const clientId = process.env.SPOTIFY_CLIENT_ID;
-  const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
-  const refreshToken = process.env.SPOTIFY_REFRESH_TOKEN;
-
-  if (!clientId || !clientSecret || !refreshToken) {
-    return null;
-  }
-
-  try {
-    const response = await fetch("https://accounts.spotify.com/api/token", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
-      },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: refreshToken,
-      }).toString(),
-    });
-
-    if (!response.ok) return null;
-    const data = await response.json();
-    if (!data.access_token) return null;
-
-    spotifyAccessToken = data.access_token;
-    tokenExpireTime = Date.now() + (data.expires_in || 3600) * 1000;
-    return spotifyAccessToken;
-  } catch (err) {
-    return null;
-  }
-}
-
-let cachedNowPlaying: any = null;
-let lastFetchTime = 0;
-const CACHE_DURATION = 3 * 60 * 1000;
-
 // API Routes
-app.get(["/api/spotify/now-playing", "/spotify/now-playing"], async (req, res) => {
-  if (cachedNowPlaying && Date.now() - lastFetchTime < CACHE_DURATION) {
-    return res.json(cachedNowPlaying);
-  }
-
-  const token = await getSpotifyAccessToken();
-  if (!token) {
-    return res.json({ isPlaying: false, message: "Spotify not configured" });
-  }
-
-  try {
-    const response = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (response.status === 204) {
-      const recentResponse = await fetch("https://api.spotify.com/v1/me/player/recently-played?limit=1", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!recentResponse.ok) throw new Error("Recent fetch failed");
-      const recentData = await recentResponse.json();
-      const track = recentData.items?.[0]?.track;
-      cachedNowPlaying = {
-        isPlaying: false,
-        title: track?.name || "Not Listening",
-        artist: track?.artists?.map((a: any) => a.name).join(", ") || "",
-        album: track?.album?.name || "",
-        albumImageUrl: track?.album?.images?.[0]?.url || "",
-        songUrl: track?.external_urls?.spotify || "",
-      };
-    } else if (response.ok) {
-      const data = await response.json();
-      cachedNowPlaying = {
-        isPlaying: data.is_playing,
-        title: data.item?.name || "Unknown Track",
-        artist: data.item?.artists?.map((a: any) => a.name).join(", ") || "Unknown Artist",
-        album: data.item?.album?.name || "",
-        albumImageUrl: data.item?.album?.images?.[0]?.url || "",
-        songUrl: data.item?.external_urls?.spotify || "",
-      };
-    } else {
-      return res.json({ isPlaying: false, message: "Spotify error" });
-    }
-
-    lastFetchTime = Date.now();
-    res.json(cachedNowPlaying);
-  } catch (err) {
-    res.json({ isPlaying: false, error: "Failed to fetch Spotify data" });
-  }
-});
 
 app.get(["/api/views", "/views"], async (req, res) => {
   await connectDB();
@@ -267,7 +174,7 @@ app.post(["/api/contact", "/contact"], async (req, res) => {
   }
 });
 
-// Helper for Gemini Chat (Fallback)
+// Helper for Gemini Chat
 async function getGeminiResponse(message: string, history: any[]) {
   const apiKey = getGeminiKey();
   if (!apiKey) {
@@ -279,55 +186,69 @@ async function getGeminiResponse(message: string, history: any[]) {
     httpOptions: { headers: { "User-Agent": "aistudio-build" } }
   });
 
-  // Optimize history
-  let chatHistory = (history || [])
-    .filter((h: any) => h.role && h.parts && h.parts[0] && h.parts[0].text)
+  // Normalize history: start with 'user', strictly alternate user/model, and end with 'model'
+  const rawHistory = (Array.isArray(history) ? history : [])
+    .filter((h: any) => h && h.role && h.parts?.[0]?.text)
     .map((h: any) => ({
       role: h.role === "user" ? "user" : "model",
       parts: [{ text: String(h.parts[0].text) }]
     }));
 
-  while (chatHistory.length > 0 && chatHistory[0].role !== "user") {
-    chatHistory.shift();
+  while (rawHistory.length > 0 && rawHistory[0].role !== "user") {
+    rawHistory.shift();
+  }
+
+  const chatHistory: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+  for (const item of rawHistory) {
+    const prev = chatHistory[chatHistory.length - 1];
+    if (!prev || prev.role !== item.role) {
+      chatHistory.push(item as { role: "user" | "model"; parts: Array<{ text: string }> });
+    }
+  }
+
+  if (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === "user") {
+    chatHistory.pop();
   }
 
   const chat = ai.chats.create({
-    model: "gemini-2.0-flash", 
+    model: "gemini-4-hydrogen",
     config: {
       systemInstruction: SYSTEM_INSTRUCTION,
-      temperature: 0.9,
-      topP: 0.95,
     },
     history: chatHistory
   });
 
   const result = await chat.sendMessage({ message });
-  return { text: result.text };
+  const text = result.text?.trim();
+  if (!text) {
+    throw new Error("Empty response from Gemini");
+  }
+  return { text };
 }
 
-// Helper for OpenAI / GitHub Models Chat
+// Helper for OpenAI / GitHub Models Chat with automatic Gemini fallback
 async function getChatResponse(message: string, history: any[]) {
   const apiKey = getOpenAIKey();
-  
+
   if (!apiKey) {
-    console.log("No OpenAI key, using Gemini fallback");
     return getGeminiResponse(message, history);
   }
 
   try {
     const isGitHubToken = apiKey.startsWith("ghp_");
-    const openai = new OpenAI({ 
+    const openai = new OpenAI({
       apiKey,
-      baseURL: isGitHubToken ? "https://models.inference.ai.azure.com" : undefined
+      baseURL: isGitHubToken ? "https://models.inference.ai.azure.com" : undefined,
+      timeout: 15000,
     });
-    
+
     const messages = [
       { role: "system", content: SYSTEM_INSTRUCTION },
-      ...(history || [])
-        .filter((h: any) => (h.role || h.parts) && (h.content || (h.parts && h.parts[0] && h.parts[0].text)))
+      ...(Array.isArray(history) ? history : [])
+        .filter((h: any) => h && (h.role || h.parts) && (h.content || h.parts?.[0]?.text))
         .map((h: any) => ({
           role: h.role === "user" ? "user" : "assistant",
-          content: h.content || (h.parts && h.parts[0] && h.parts[0].text) || ""
+          content: String(h.content || h.parts?.[0]?.text || "")
         })),
       { role: "user", content: message }
     ];
@@ -340,11 +261,14 @@ async function getChatResponse(message: string, history: any[]) {
       max_tokens: 1024,
     });
 
-    return { text: response.choices[0].message.content || "" };
+    const content = response.choices[0]?.message?.content?.trim();
+    if (!content) {
+      throw new Error("Empty response from OpenAI");
+    }
+    return { text: content };
   } catch (err: any) {
-    console.error("Primary AI failed, falling back to Gemini:", err.message);
-    // If it's an authentication error or invalid request, try Gemini
-    if (err.status === 401 || err.status === 403 || err.status === 404) {
+    console.error("Primary AI failed, falling back to Gemini:", err?.message || err);
+    if (getGeminiKey()) {
       return getGeminiResponse(message, history);
     }
     throw err;
@@ -353,39 +277,35 @@ async function getChatResponse(message: string, history: any[]) {
 
 // --- AI Chatbot Setup ---
 app.post(["/api/chat", "/chat"], async (req, res) => {
-  console.log("Chat request received:", req.body?.message?.substring(0, 20) + "...");
-  const { message, history } = req.body;
-  if (!message) return res.status(400).json({ error: "Message is required" });
+  const { message, history } = req.body || {};
+  if (typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ error: "Message is required" });
+  }
+
+  console.log("Chat request received:", message.substring(0, 20) + "...");
 
   try {
-    const result = await getChatResponse(message, history);
+    const result = await getChatResponse(message.trim(), history);
     res.json(result);
   } catch (err: any) {
     console.error("Chat Error:", err);
-    
-    const excuses = [
-      "I'm currently busy arguing with a talking raccoon. Try again later.",
-      "I'm taking a nap. Wooden brains need rest too, you know.",
-      "I'm busy being a tree. It's a lot more work than it looks.",
-      "My branches are being pruned. Give me a minute.",
-      "I just got distracted by a shiny object. What were we talking about?"
-    ];
-    
-    let friendlyMessage = excuses[Math.floor(Math.random() * excuses.length)];
-    const errMsg = err.message || JSON.stringify(err);
-    
+
+    const errMsg = err?.message || JSON.stringify(err);
+    let statusCode = 500;
+    let errorMessage = "Unable to get a response from Groot right now. Please try again.";
+
     if (errMsg === "GEMINI_API_KEY_MISSING") {
-      friendlyMessage = "I can't talk right now. Groot's brain is missing an API Key for both OpenAI/GitHub and Gemini.";
+      statusCode = 500;
+      errorMessage = "AI service is not configured. Missing API key.";
     } else if (errMsg.includes("503") || errMsg.includes("UNAVAILABLE")) {
-      friendlyMessage = "Server busy! My leaves are rustling with too much traffic right now.";
-    } else if (errMsg.includes("429") || errMsg.includes("insufficient_quota")) {
-      friendlyMessage = "Whoa, server busy! You're talking faster than I can grow. Try again in a minute.";
+      statusCode = 503;
+      errorMessage = "AI service is temporarily busy. Please try again in a moment.";
+    } else if (errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.includes("insufficient_quota")) {
+      statusCode = 429;
+      errorMessage = "Rate limit reached. Please wait a moment and try again.";
     }
 
-    res.status(200).json({ 
-      text: friendlyMessage,
-      error: errMsg 
-    });
+    res.status(statusCode).json({ error: errorMessage });
   }
 });
 
@@ -413,7 +333,10 @@ async function startApp() {
       });
     }
 
-    app.listen(PORT, "0.0.0.0", () => {
+    const server = http.createServer(app);
+    attachCricketWebSocket(server);
+
+    server.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running at http://localhost:${PORT}`);
     });
   }
